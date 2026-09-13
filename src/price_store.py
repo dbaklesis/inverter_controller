@@ -39,19 +39,22 @@ def load_prices():
 def get_prices(day, source=DATA_SOURCE, force_download=False, local_file=None):
     """
     Retrieves prices from specified DATA_SOURCE ("ENTSOE" or "ENEX").
+    Loads from cache if available for the requested day; fetches from network if missing.
     """
     cached = load_prices()
 
+    # 1. Check if valid local cache exists for the requested day
     if not force_download and cached:
         if cached.get("delivery_date") == str(day) and cached.get("source") == source:
             print(f"[CACHE HIT] Loaded {len(cached['prices'])} prices for {day} ({source}) from local JSON.")
             return cached["prices"]
 
+    # 2. Fetch fresh data from remote source (or local test file)
     if source.upper() == "ENEX":
-        print(f"[FETCH] Retrieving prices from EnExGroup...")
+        print(f"[FETCH] Retrieving prices from EnExGroup for {day}...")
         records = fetch_enex_prices(day, file_path=local_file)
     elif source.upper() == "ENTSOE":
-        print(f"[FETCH] Retrieving prices from ENTSO-E API...")
+        print(f"[FETCH] Retrieving prices from ENTSO-E API for {day}...")
         records = fetch_entsoe_prices(day)
     else:
         raise ValueError(f"Unknown DATA_SOURCE: {source}")
