@@ -128,6 +128,7 @@ def process_day_schedule(records: list, mode: str = INSTALLATION_MODE) -> list:
             "datetime": record["datetime"],
             "price_kwh": record["price_kwh"],
             "target_mode": target_mode,
+            "ref_peak_avg": ref_peak_avg,  # Added for auditability in simulator
         })
 
     return schedule
