@@ -1,25 +1,55 @@
 import os
+import json
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
 load_dotenv()
 
-INSTALLATION_MODE = "DIGITAL"  # "ANALOG" or "DIGITAL"
-ENTSOE_API_KEY = os.getenv("ENTSOE_API_KEY")
-GREECE_DOMAIN = "10YGR-HTSO-----Y"
-TIMEZONE = ZoneInfo("Europe/Athens")
-
-# BASE_DIR points to project root (one level up from src/)
+# BASE_DIR must step up TWO levels (.parent.parent) from src/config.py to reach project root
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# DATA_DIR lives at project root: /inverter_controller/data
+# Paths at project root
+CONFIG_JSON_FILE = BASE_DIR / "config.json"
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+CACHE_FILE = DATA_DIR / "prices_cache.json"
 
-CACHE_FILE = DATA_DIR / "entsoe_prices.json"
+DEFAULT_JSON_CONFIG = {
+    "INSTALLATION_MODE": "DIGITAL",
+    "DATA_SOURCE": "ENEX",
+    "GREECE_DOMAIN": "10YGR-HTSO-----Y",
+    "PRICE_CHEAP_THRESHOLD": 0.05,
+    "PRICE_EXPENSIVE_THRESHOLD": 0.20
+}
+
+def load_json_config():
+    if not CONFIG_JSON_FILE.exists():
+        print(f"[CONFIG WARNING] {CONFIG_JSON_FILE} not found. Creating default template...")
+        try:
+            with CONFIG_JSON_FILE.open("w", encoding="utf-8") as f:
+                json.dump(DEFAULT_JSON_CONFIG, f, indent=2, ensure_ascii=False)
+        except OSError as err:
+            print(f"[CONFIG ERROR] Could not write {CONFIG_JSON_FILE}: {err}")
+            return DEFAULT_JSON_CONFIG
+
+    try:
+        with CONFIG_JSON_FILE.open("r", encoding="utf-8") as f:
+            print(f"[CONFIG] Reading settings from: {CONFIG_JSON_FILE.resolve()}")
+            return json.load(f)
+    except Exception as err:
+        print(f"[CONFIG ERROR] Failed to parse {CONFIG_JSON_FILE}: {err}")
+        return DEFAULT_JSON_CONFIG
+
+
+_cfg = load_json_config()
+
+ENTSOE_API_KEY = os.getenv("ENTSOE_API_KEY", "")
+INSTALLATION_MODE = _cfg.get("INSTALLATION_MODE", "DIGITAL")
+DATA_SOURCE = _cfg.get("DATA_SOURCE", "ENEX")
+GREECE_DOMAIN = _cfg.get("GREECE_DOMAIN", "10YGR-HTSO-----Y")
+PRICE_CHEAP_THRESHOLD = _cfg.get("PRICE_CHEAP_THRESHOLD", 0.05)
+PRICE_EXPENSIVE_THRESHOLD = _cfg.get("PRICE_EXPENSIVE_THRESHOLD", 0.20)
+
+TIMEZONE = ZoneInfo("Europe/Athens")
 ENTSOE_URL = "https://web-api.tp.entsoe.eu/api"
-
-# Price thresholds in €/kWh for decision engine logic
-PRICE_CHEAP_THRESHOLD = 0.05  # Charge battery / preferential grid use
-PRICE_EXPENSIVE_THRESHOLD = 0.20  # Avoid grid / run on solar + battery

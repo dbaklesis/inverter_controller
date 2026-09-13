@@ -1,16 +1,18 @@
 import json
 from datetime import datetime, timezone
-from config import CACHE_FILE, GREECE_DOMAIN
+from config import CACHE_FILE, GREECE_DOMAIN, DATA_SOURCE
 from entsoe_fetch import fetch_entsoe_prices
+from enex_fetch import fetch_enex_prices
 
-def save_prices(day, records):
+
+def save_prices(day, records, source=DATA_SOURCE):
     """
-    Saves price dataset locally to eliminate repeat API calls.
+    Save fetched records locally.
     """
     data = {
         "delivery_date": str(day),
         "downloaded_at": datetime.now(timezone.utc).isoformat(),
-        "source": "ENTSO-E",
+        "source": source,
         "bidding_zone": GREECE_DOMAIN,
         "resolution": "PT15M",
         "prices": records,
@@ -22,33 +24,37 @@ def save_prices(day, records):
 
 def load_prices():
     """
-    Reads cached JSON file if present.
+    Read cached JSON file.
     """
     if not CACHE_FILE.exists():
         return None
     try:
         with CACHE_FILE.open("r", encoding="utf-8") as f:
             return json.load(f)
-    except (json.JSONDecodeError, OSError) as err:
-        print(f"[CACHE WARNING] Failed to parse cache file: {err}")
+    except Exception as e:
+        print(f"[CACHE WARNING] Failed to read cache: {e}")
         return None
 
 
-def get_prices(day, force_download=False):
+def get_prices(day, source=DATA_SOURCE, force_download=False, local_file=None):
     """
-    Retrieves prices. Only contacts ENTSO-E if the local cache 
-    is missing, stale for the requested delivery date, or force_download is True.
+    Retrieves prices from specified DATA_SOURCE ("ENTSOE" or "ENEX").
     """
     cached = load_prices()
 
     if not force_download and cached:
-        if cached.get("delivery_date") == str(day):
-            print(f"[CACHE HIT] Loaded prices for {day} from local JSON. (No API call made)")
+        if cached.get("delivery_date") == str(day) and cached.get("source") == source:
+            print(f"[CACHE HIT] Loaded {len(cached['prices'])} prices for {day} ({source}) from local JSON.")
             return cached["prices"]
-        else:
-            print(f"[CACHE STALE] Stored date ({cached.get('delivery_date')}) != Requested date ({day}).")
 
-    print(f"[API CALL] Fetching fresh prices from ENTSO-E for {day}...")
-    records = fetch_entsoe_prices(day)
-    save_prices(day, records)
+    if source.upper() == "ENEX":
+        print(f"[FETCH] Retrieving prices from EnExGroup...")
+        records = fetch_enex_prices(day, file_path=local_file)
+    elif source.upper() == "ENTSOE":
+        print(f"[FETCH] Retrieving prices from ENTSO-E API...")
+        records = fetch_entsoe_prices(day)
+    else:
+        raise ValueError(f"Unknown DATA_SOURCE: {source}")
+
+    save_prices(day, records, source=source)
     return records

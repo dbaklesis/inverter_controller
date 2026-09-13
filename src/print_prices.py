@@ -1,6 +1,6 @@
 import json
 from datetime import datetime
-from config import CACHE_FILE
+from config import CACHE_FILE, DATA_SOURCE
 
 
 def load_cached_prices():
@@ -41,7 +41,7 @@ def display_human_readable_prices():
             pass
 
     print("\n" + "=" * 65)
-    print("         ENTSO-E DAY-AHEAD ELECTRICITY PRICES (GREECE)         ")
+    print(f"         {DATA_SOURCE} DAY-AHEAD ELECTRICITY PRICES (GREECE)         ")
     print("=" * 65)
     print(f" Delivery Date  : {delivery_date}")
     print(f" Bidding Zone   : {bidding_zone}")
