@@ -1,12 +1,8 @@
 from datetime import datetime
-from config import TIMEZONE, INSTALLATION_MODE
+from config import TIMEZONE, INSTALLATION_MODE, ENABLE_REAL_RS232
 from price_store import get_prices
 from decision_engine import process_day_schedule
 from simulator import run_simulation
-
-# HARDWARE CONNECTED FLAG
-# Keep False while testing; set to True when RS-232 cable & inverter arrive.
-ENABLE_REAL_RS232 = False
 
 def main():
     today = datetime.now(TIMEZONE).date()
