@@ -8,6 +8,7 @@ from inverter_driver import apply_inverter_mode
 def run_daemon():
     print(f"[DAEMON STARTED] Mode: {INSTALLATION_MODE} | Source: {DATA_SOURCE}")
     last_interval = None
+    last_mode = None
 
     while True:
         try:
@@ -27,8 +28,13 @@ def run_daemon():
                 current_position = (now.hour * 4) + (now.minute // 15) + 1
                 target_mode = schedule[current_position - 1]["target_mode"]
 
-                # Trigger RS-232 command if state change is needed
-                apply_inverter_mode(target_mode)
+                # Trigger RS-232 command only when target mode changes
+                if target_mode != last_mode:
+                    print(f"[DAEMON] Mode change: {last_mode} -> {target_mode}")
+                    apply_inverter_mode(target_mode)
+                    last_mode = target_mode
+                else:
+                    print(f"[DAEMON] Mode unchanged ({target_mode}). Skipping RS-232 command.")
 
                 last_interval = current_interval
 

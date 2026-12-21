@@ -17,11 +17,19 @@ def set_inverter_priority_rs232(mode: str, port: str = RS232_PORT):
         raise ValueError(f"Unknown mode: {mode}")
 
     if ENABLE_REAL_RS232:
+        try:
+            import serial
+        except ImportError as err:
+            raise RuntimeError(
+                "pyserial is required when ENABLE_REAL_RS232 is true. "
+                "Install it with: pip install pyserial"
+            ) from err
+
         print(f"[RS232 REAL DRIVE] Opening {port} @ 2400 baud...")
         print(f"[RS232 REAL DRIVE] Transmitting Command: {cmd} via RS232...")
-        # import serial
-        # with serial.Serial(port, 2400, timeout=2) as ser:
-        #     ser.write(f"{cmd}\r".encode('utf-8'))
+        with serial.Serial(port, 2400, timeout=2) as ser:
+            ser.write(f"{cmd}\r".encode("utf-8"))
+            ser.flush()
     else:
         print(
             f"[RS232 MOCK DRIVE] Real execution disabled in config.json. "
