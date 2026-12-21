@@ -37,3 +37,4 @@ Thumbs.db
 # Other files and directories to ignore
 ANJ Controller Date 2026.txt
 data/
+.specstory/
